@@ -75,7 +75,9 @@ app.get('/health', (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
+app.get('/', (_req, res) => {
+  res.status(200).json({ success: true, message: 'KnockMedic API' });
+});
 // ─── API Routes ───────────────────────────────────────────────────────────────
 app.use('/api/v1', apiRoutes);
 
