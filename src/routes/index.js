@@ -1,0 +1,46 @@
+import express from 'express';
+import authRoutes from '../modules/auth/auth.routes.js';
+import userRoutes from '../modules/user/user.route.js';
+import doctorRoutes from '../modules/doctor/doctor.routes.js';
+import hospitalRoutes from '../modules/hospital/hospital.routes.js';
+import labRoutes from '../modules/lab/lab.routes.js';
+import ambulanceRoutes from '../modules/ambulance/ambulance.routes.js';
+import appointmentRoutes from '../modules/appointment/appointment.routes.js';
+import prescriptionRoutes from '../modules/prescription/prescription.routes.js';
+import notificationRoutes from '../modules/notification/notification.routes.js';
+import searchRoutes from '../modules/search/search.routes.js';
+import videoRoutes from '../modules/video/video.routes.js';
+import paymentRoutes from '../modules/payment/payment.routes.js';
+import matchRoutes from '../modules/match/match.routes.js';
+import healthRoutes from '../modules/health/health.routes.js';
+import drugRoutes from '../modules/drug/drug.routes.js';
+import triageRoutes from '../modules/triage/triage.routes.js';
+import consultationRoutes from '../modules/consultation/consultation.routes.js';
+import referralRoutes from '../modules/referral/referral.routes.js';
+import payoutRoutes from '../modules/payout/payout.routes.js';
+import supportRoutes from '../modules/support/support.routes.js';
+
+const router = express.Router();
+
+router.use('/auth',          authRoutes);
+router.use('/users',         userRoutes);
+router.use('/doctors',       doctorRoutes);
+router.use('/hospitals',     hospitalRoutes);
+router.use('/labs',          labRoutes);
+router.use('/ambulance',     ambulanceRoutes);
+router.use('/appointments',  appointmentRoutes);
+router.use('/prescriptions', prescriptionRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/search',        searchRoutes);
+router.use('/video',         videoRoutes);
+router.use('/payments',      paymentRoutes);
+router.use('/match',         matchRoutes);
+router.use('/health-score',  healthRoutes);
+router.use('/drug-check',    drugRoutes);
+router.use('/triage',        triageRoutes);
+router.use('/consultations', consultationRoutes);
+router.use('/referrals',     referralRoutes);
+router.use('/payouts',       payoutRoutes);
+router.use('/support',       supportRoutes);
+
+export default router;
