@@ -17,7 +17,7 @@ const isDevOrigin = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.
 
 const parseAllowedOrigins = (envVal, isProduction) => {
   const envOrigins = envVal
-    ? envVal.split(',').map((s) => s.trim()).filter(Boolean)
+    ? envVal.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)
     : [];
 
   const defaultProdOrigins = [
@@ -25,6 +25,20 @@ const parseAllowedOrigins = (envVal, isProduction) => {
     'https://www.knockmedic.com',
     'https://partner.knockmedic.com',
     'https://partners.knockmedic.com',
+    'https://hospital.knockmedic.com',
+    'https://hospitals.knockmedic.com',
+    'https://frontdesk.knockmedic.com',
+    'https://front-desk.knockmedic.com',
+    'https://admin.knockmedic.com',
+    'https://knockmedic.in',
+    'https://www.knockmedic.in',
+    'https://partner.knockmedic.in',
+    'https://partners.knockmedic.in',
+    'https://hospital.knockmedic.in',
+    'https://hospitals.knockmedic.in',
+    'https://frontdesk.knockmedic.in',
+    'https://front-desk.knockmedic.in',
+    'https://admin.knockmedic.in',
   ];
 
   const defaultDevOrigins = [
