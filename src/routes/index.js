@@ -19,6 +19,8 @@ import consultationRoutes from '../modules/consultation/consultation.routes.js';
 import referralRoutes from '../modules/referral/referral.routes.js';
 import payoutRoutes from '../modules/payout/payout.routes.js';
 import supportRoutes from '../modules/support/support.routes.js';
+import adminRoutes from '../modules/admin/admin.routes.js';
+import opsRoutes from '../modules/ops/ops.routes.js';
 
 const router = express.Router();
 
@@ -28,6 +30,7 @@ router.use('/doctors',       doctorRoutes);
 router.use('/hospitals',     hospitalRoutes);
 router.use('/labs',          labRoutes);
 router.use('/ambulance',     ambulanceRoutes);
+router.use('/ambulances',    ambulanceRoutes);
 router.use('/appointments',  appointmentRoutes);
 router.use('/prescriptions', prescriptionRoutes);
 router.use('/notifications', notificationRoutes);
@@ -42,5 +45,7 @@ router.use('/consultations', consultationRoutes);
 router.use('/referrals',     referralRoutes);
 router.use('/payouts',       payoutRoutes);
 router.use('/support',       supportRoutes);
+router.use('/admin',         adminRoutes);
+router.use('/ops',           opsRoutes);
 
 export default router;

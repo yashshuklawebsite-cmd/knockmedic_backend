@@ -13,7 +13,13 @@ import {
   uploadDoctorDoc,
   completeOnboarding,
 } from './doctorOnboarding.controller.js';
-import { updateMyDoctor } from './doctorProfile.controller.js';
+import {
+  updateMyDoctor,
+  getDoctorAffiliations,
+  acceptHospitalAffiliation,
+  rejectHospitalAffiliation,
+  redeemHospitalAffiliationToken,
+} from './doctorProfile.controller.js';
 import { updateDoctorProfileSchema } from './doctorProfile.validation.js';
 import { getDoctorDashboard } from './doctorDashboard.controller.js';
 import { getDoctorWallet, requestWithdrawal, getVaultLedger, getVaultWithdrawals, updateVaultBank } from './doctorWallet.controller.js';
@@ -42,6 +48,12 @@ router.patch('/me', validate(updateDoctorProfileSchema), updateMyDoctor);
 router.get('/dashboard', getDoctorDashboard);
 router.get('/wallet', getDoctorWallet);
 router.post('/wallet/withdraw', validate(withdrawSchema), requestWithdrawal);
+
+// -- Hospital Affiliations (PRD Section 7.3) --
+router.get('/affiliations', getDoctorAffiliations);
+router.post('/affiliations/redeem', redeemHospitalAffiliationToken);
+router.post('/affiliations/:hospitalId/accept', acceptHospitalAffiliation);
+router.post('/affiliations/:hospitalId/reject', rejectHospitalAffiliation);
 
 // -- Vault (full withdrawal/ledger/bank/invoice; declared before '/:id') --
 router.get('/vault', getDoctorWallet);

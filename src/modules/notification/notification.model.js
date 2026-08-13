@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 
 export const NOTIFICATION_TYPES = [
   'appointment', 'lab', 'ambulance', 'payment', 'prescription', 'report', 'general', 'system',
+  'new_appointment', 'new_referral', 'document_expiry', 'ops_message',
 ];
 
 const notificationSchema = new mongoose.Schema(

@@ -44,3 +44,13 @@ export const uploadRateLimiter = rateLimit(
 export const searchRateLimiter = rateLimit(
   makeOptions(60 * 1000, dev ? 300 : 30, 'Search rate limit exceeded.')
 );
+
+/** Strict Admin Login Limiter — 5 attempts per 15 minutes to prevent brute-forcing */
+export const adminLoginRateLimiter = rateLimit(
+  makeOptions(15 * 60 * 1000, dev ? 100 : 5, 'Too many admin login attempts. Account temporarily locked for 15 minutes.')
+);
+
+/** Push Notification Broadcast Limiter — 10 broadcasts per hour */
+export const adminNotificationRateLimiter = rateLimit(
+  makeOptions(60 * 60 * 1000, dev ? 200 : 10, 'Push notification broadcast rate limit exceeded. Try again in an hour.')
+);

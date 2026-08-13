@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 
 import config from './config/index.js';
 import { globalRateLimiter } from './middleware/rateLimiter.middleware.js';
@@ -40,9 +41,10 @@ app.use(cors({
   optionsSuccessStatus: 200,
 }));
 
-// ─── Body Parsing ────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+// ─── Body & Cookie Parsing ───────────────────────────────────────────────────
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(cookieParser());
 
 // ─── NoSQL Injection Sanitization (Express 5 compatible, in-place) ───────────
 app.use(sanitizeRequest);

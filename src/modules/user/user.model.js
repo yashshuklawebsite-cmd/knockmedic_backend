@@ -42,15 +42,29 @@ const userSchema = new mongoose.Schema(
     // ── Identity ──────────────────────────────────────────────────────────────
     firebaseUid: {
       type:     String,
-      required: true,
       unique:   true,
+      sparse:   true,
       index:    true,
     },
 
     authProvider: {
       type:     String,
-      enum:     ['google', 'apple', 'phone', 'email'],
+      enum:     ['google', 'apple', 'phone', 'email', 'staff', 'local'],
       required: true,
+      default:  'phone',
+    },
+
+    loginId: {
+      type:     String,
+      unique:   true,
+      sparse:   true,
+      trim:     true,
+      index:    true,
+    },
+
+    password: {
+      type:     String,
+      select:   false,
     },
 
     // ── Role (RBAC) ───────────────────────────────────────────────────────────
@@ -59,7 +73,7 @@ const userSchema = new mongoose.Schema(
     // POST /auth/signup/doctor | /auth/signup/lab. Admins are set manually in DB.
     role: {
       type:    String,
-      enum:    ['patient', 'doctor', 'lab', 'ambulance_driver', 'hospital', 'admin'],
+      enum:    ['patient', 'doctor', 'lab', 'ambulance_driver', 'hospital', 'admin', 'ops', 'front_desk'],
       default: 'patient',
       index:   true,
     },

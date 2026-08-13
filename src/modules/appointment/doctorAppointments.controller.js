@@ -38,7 +38,12 @@ export const getDoctorAppointments = asyncHandler(async (req, res) => {
   const skip = (page - 1) * limit;
 
   const [appointments, total] = await Promise.all([
-    Appointment.find(query).sort({ scheduledAt: ascending ? 1 : -1 }).skip(skip).limit(limit).lean(),
+    Appointment.find(query)
+      .populate('hospitalId', 'name address.city')
+      .sort({ scheduledAt: ascending ? 1 : -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Appointment.countDocuments(query),
   ]);
 
@@ -52,9 +57,9 @@ export const getDoctorAppointments = asyncHandler(async (req, res) => {
 // Doctor status transitions: confirm | complete | no-show | cancel.
 const TRANSITIONS = {
   confirm:  { from: ['booked'],                         to: 'confirmed', freeSlot: false },
-  complete: { from: ['booked', 'confirmed'],            to: 'completed', freeSlot: true },
-  'no-show':{ from: ['booked', 'confirmed'],            to: 'no-show',   freeSlot: true },
-  cancel:   { from: ['pending_payment', 'booked', 'confirmed'], to: 'cancelled', freeSlot: true },
+  complete: { from: ['booked', 'confirmed', 'arrived', 'in-consultation'], to: 'completed', freeSlot: true },
+  'no-show':{ from: ['booked', 'confirmed', 'arrived'], to: 'no-show',   freeSlot: true },
+  cancel:   { from: ['pending_payment', 'booked', 'confirmed', 'arrived'], to: 'cancelled', freeSlot: true },
 };
 
 export const updateDoctorAppointmentStatus = asyncHandler(async (req, res) => {

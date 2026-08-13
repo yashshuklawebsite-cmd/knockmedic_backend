@@ -25,9 +25,31 @@ export const initSocket = (httpServer) => {
     }
   });
 
-  io.on('connection', (socket) => {
+  io.on('connection', async (socket) => {
     // Personal room for user-targeted events (notifications, etc.).
-    if (socket.userId) socket.join(`user:${socket.userId}`);
+    if (socket.userId) {
+      socket.join(`user:${socket.userId}`);
+
+      // Auto-join hospital room based on user affiliation (Hospital Owner or Front-Desk Staff)
+      try {
+        const Hospital = (await import('../modules/hospital/hospital.model.js')).default;
+        const h = await Hospital.findOne({
+          $or: [
+            { userId: socket.userId },
+            { staff: { $elemMatch: { userId: socket.userId, status: 'active' } } },
+          ],
+        }).select('_id name').lean();
+
+        if (h) {
+          socket.hospitalId = h._id.toString();
+          socket.join(`hospital:${h._id}`);
+          socket.emit('hospital:joined', { hospitalId: h._id.toString(), hospitalName: h.name, autoJoined: true });
+          logger.info(`⚡ Socket ${socket.id} (user: ${socket.userId}) joined room: hospital:${h._id} (${h.name})`);
+        }
+      } catch (err) {
+        logger.warn('Socket auto-join hospital room error:', err.message);
+      }
+    }
 
     // Follow a specific ambulance request — only if it belongs to this user.
     socket.on('ambulance:track', async ({ requestId } = {}) => {
@@ -66,6 +88,30 @@ export const initSocket = (httpServer) => {
     socket.on('consultation:leave', ({ consultationId } = {}) => {
       if (consultationId) socket.leave(`consultation:${consultationId}`);
     });
+
+    // Hospital Front Desk / Admin Room (explicit join fallback)
+    socket.on('hospital:join', ({ hospitalId } = {}) => {
+      if (hospitalId) {
+        socket.join(`hospital:${hospitalId}`);
+        socket.emit('hospital:joined', { hospitalId, connectedAt: new Date().toISOString() });
+      }
+    });
+
+    socket.on('hospital:leave', ({ hospitalId } = {}) => {
+      if (hospitalId) {
+        socket.leave(`hospital:${hospitalId}`);
+      }
+    });
+
+    // Admin Dashboard Room
+    socket.on('admin:join', () => {
+      socket.join('admin:dashboard');
+      socket.emit('admin:joined', { room: 'admin:dashboard', connectedAt: new Date().toISOString() });
+    });
+
+    socket.on('admin:leave', () => {
+      socket.leave('admin:dashboard');
+    });
   });
 
   logger.info('Socket.io initialized');
@@ -73,6 +119,22 @@ export const initSocket = (httpServer) => {
 };
 
 export const getIO = () => io;
+
+export const emitToHospital = (hospitalId, event, payload) => {
+  if (io && hospitalId) io.to(`hospital:${hospitalId}`).emit(event, payload);
+};
+
+export const emitToMultipleHospitals = (hospitalIds = [], event, payload) => {
+  if (io && Array.isArray(hospitalIds)) {
+    hospitalIds.forEach((hId) => {
+      if (hId) io.to(`hospital:${hId}`).emit(event, payload);
+    });
+  }
+};
+
+export const emitToAdminDashboard = (event, payload) => {
+  if (io) io.to('admin:dashboard').emit(event, payload);
+};
 
 export const emitToRequest = (requestId, event, payload) => {
   if (io) io.to(`request:${requestId}`).emit(event, payload);

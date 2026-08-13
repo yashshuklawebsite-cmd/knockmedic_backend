@@ -24,6 +24,7 @@ const referralSchema = new mongoose.Schema(
     targetType: { type: String, enum: REFERRAL_TARGETS, required: true, default: 'doctor' },
     targetId:   { type: mongoose.Schema.Types.ObjectId, required: true },
     targetName: { type: String, trim: true },
+    referredHospitalId: { type: mongoose.Schema.Types.ObjectId, ref: 'Hospital', default: null, index: true },
 
     note:        { type: String, maxlength: 1000 },
     attachments: { type: [attachmentSchema], default: [] },

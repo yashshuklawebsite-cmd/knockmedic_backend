@@ -120,7 +120,7 @@ export const verifyPayment = asyncHandler(async (req, res) => {
 
   // Live-update the provider's list now the booking is paid/confirmed.
   if (payment.referenceModel === 'Appointment') {
-    const appt = await Appointment.findById(payment.referenceId).select('_id doctorId userId status scheduledAt').lean();
+    const appt = await Appointment.findById(payment.referenceId).select('_id doctorId doctorName dateKey startTime userId status scheduledAt').lean();
     notifyAppointmentChanged(appt, 'booked', { title: 'New appointment booked', body: 'A patient booked and paid for an appointment.' });
   } else if (payment.referenceModel === 'LabBooking') {
     const lb = await LabBooking.findById(payment.referenceId).select('_id labId userId status scheduledDate').lean();

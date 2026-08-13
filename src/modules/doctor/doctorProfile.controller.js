@@ -101,3 +101,229 @@ export const updateMyDoctor = asyncHandler(async (req, res) => {
     data: { doctor: clean, reverificationTriggered },
   });
 });
+
+// ─── DOCTOR HOSPITAL AFFILIATIONS (PRD Section 7.3) ──────────────────────────
+
+import Hospital from '../hospital/hospital.model.js';
+import HospitalDoctorInvite from '../hospital/hospitalDoctorInvite.model.js';
+import { notify } from '../notification/notification.service.js';
+
+// GET /api/v1/doctors/affiliations — fetch pending and active hospital affiliations
+export const getDoctorAffiliations = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findOne({ userId: req.user._id }).select('_id name hospitalAffiliations').lean();
+  if (!doctor) throw ApiError.notFound('Doctor profile not found');
+
+  const affiliations = doctor.hospitalAffiliations || [];
+  const hospitalIds = affiliations.map((a) => a.hospitalId);
+
+  const hospitals = await Hospital.find({ _id: { $in: hospitalIds } })
+    .select('name type address phone logo specialties emergencyAvailable bedCount')
+    .lean();
+
+  const hospitalMap = new Map(hospitals.map((h) => [h._id.toString(), h]));
+
+  const formatted = affiliations.map((a) => ({
+    _id: a._id,
+    hospitalId: a.hospitalId,
+    hospital: hospitalMap.get(a.hospitalId.toString()) || { name: 'Hospital Facility', type: 'General' },
+    status: a.status || 'active',
+    addedAt: a.addedAt,
+  }));
+
+  return sendSuccess(res, {
+    message: 'Doctor hospital affiliations fetched successfully',
+    data: { affiliations: formatted },
+  });
+});
+
+// POST /api/v1/doctors/affiliations/:hospitalId/accept — Flow A: accept a pending affiliation invite
+export const acceptHospitalAffiliation = asyncHandler(async (req, res) => {
+  const { hospitalId } = req.params;
+  const doctor = await Doctor.findOne({ userId: req.user._id });
+  if (!doctor) throw ApiError.notFound('Doctor profile not found');
+
+  const hospital = await Hospital.findById(hospitalId);
+  if (!hospital) throw ApiError.notFound('Hospital not found');
+
+  if (!doctor.hospitalAffiliations) doctor.hospitalAffiliations = [];
+
+  let aff = doctor.hospitalAffiliations.find(
+    (a) => a.hospitalId.toString() === hospital._id.toString()
+  );
+
+  if (aff) {
+    aff.status = 'active';
+  } else {
+    aff = {
+      hospitalId: hospital._id,
+      status: 'active',
+      addedAt: new Date(),
+    };
+    doctor.hospitalAffiliations.push(aff);
+  }
+
+  await doctor.save();
+
+  // Ensure doctor is linked in hospital's linkedDoctors
+  if (!hospital.linkedDoctors) hospital.linkedDoctors = [];
+  if (!hospital.linkedDoctors.some((id) => id.toString() === doctor._id.toString())) {
+    hospital.linkedDoctors.push(doctor._id);
+    await hospital.save();
+  }
+
+  // Consume any corresponding invite token so Flow B cannot reuse it
+  await HospitalDoctorInvite.updateMany(
+    { hospitalId: hospital._id, $or: [{ phone: doctor.phone }, ...(doctor.email ? [{ email: doctor.email }] : [])], status: 'pending' },
+    { status: 'accepted' }
+  );
+
+  // Real-time alert to hospital admin
+  if (hospital.userId) {
+    notify({
+      userId: hospital.userId,
+      title: 'Doctor Accepted Affiliation',
+      body: `Dr. ${doctor.name} accepted your hospital affiliation invite.`,
+      type: 'ops_message',
+      relatedId: doctor._id,
+      relatedModel: 'Doctor',
+      data: { kind: 'affiliation_accepted', doctorId: String(doctor._id) },
+    });
+  }
+
+  return sendSuccess(res, {
+    message: `Hospital affiliation with ${hospital.name} accepted successfully`,
+    data: { hospitalId: hospital._id, status: 'active' },
+  });
+});
+
+// POST /api/v1/doctors/affiliations/:hospitalId/reject — Flow A: decline an affiliation invite
+export const rejectHospitalAffiliation = asyncHandler(async (req, res) => {
+  const { hospitalId } = req.params;
+  const doctor = await Doctor.findOne({ userId: req.user._id });
+  if (!doctor) throw ApiError.notFound('Doctor profile not found');
+
+  const hospital = await Hospital.findById(hospitalId);
+
+  if (doctor.hospitalAffiliations) {
+    const aff = doctor.hospitalAffiliations.find(
+      (a) => a.hospitalId.toString() === hospitalId.toString()
+    );
+    if (aff) {
+      aff.status = 'inactive';
+      await doctor.save();
+    }
+  }
+
+  if (hospital && hospital.linkedDoctors) {
+    hospital.linkedDoctors = hospital.linkedDoctors.filter(
+      (id) => id.toString() !== doctor._id.toString()
+    );
+    await hospital.save();
+  }
+
+  // Mark invite cancelled
+  await HospitalDoctorInvite.updateMany(
+    { hospitalId, $or: [{ phone: doctor.phone }, ...(doctor.email ? [{ email: doctor.email }] : [])] },
+    { status: 'cancelled' }
+  );
+
+  return sendSuccess(res, {
+    message: 'Hospital affiliation invitation declined',
+    data: { hospitalId, status: 'inactive' },
+  });
+});
+
+// POST /api/v1/doctors/affiliations/redeem — Flow B: redeem an inviteToken / inviteCode
+export const redeemHospitalAffiliationToken = asyncHandler(async (req, res) => {
+  const { token, inviteCode } = req.body || {};
+  const rawToken = token || inviteCode;
+
+  if (!rawToken || typeof rawToken !== 'string' || !rawToken.trim()) {
+    throw ApiError.badRequest('Invite token is required.');
+  }
+
+  const cleanToken = rawToken.trim();
+  const invite = await HospitalDoctorInvite.findOne({
+    inviteCode: new RegExp(`^${cleanToken}$`, 'i'),
+  });
+
+  if (!invite) {
+    throw ApiError.notFound('Invalid invite token. Please verify the code and try again.');
+  }
+
+  if (invite.status === 'accepted') {
+    throw ApiError.badRequest('This invite token has already been redeemed.');
+  }
+
+  if (invite.status === 'cancelled') {
+    throw ApiError.badRequest('This invite token is no longer valid or was cancelled.');
+  }
+
+  const hospital = await Hospital.findById(invite.hospitalId);
+  if (!hospital) {
+    throw ApiError.notFound('Affiliated hospital profile not found.');
+  }
+
+  const doctor = await Doctor.findOne({ userId: req.user._id });
+  if (!doctor) {
+    throw ApiError.notFound('Doctor profile not found.');
+  }
+
+  if (!doctor.hospitalAffiliations) doctor.hospitalAffiliations = [];
+
+  let aff = doctor.hospitalAffiliations.find(
+    (a) => a.hospitalId.toString() === hospital._id.toString()
+  );
+
+  if (aff) {
+    aff.status = 'active';
+  } else {
+    aff = {
+      hospitalId: hospital._id,
+      status: 'active',
+      addedAt: new Date(),
+    };
+    doctor.hospitalAffiliations.push(aff);
+  }
+
+  await doctor.save();
+
+  // Link in hospital
+  if (!hospital.linkedDoctors) hospital.linkedDoctors = [];
+  if (!hospital.linkedDoctors.some((id) => id.toString() === doctor._id.toString())) {
+    hospital.linkedDoctors.push(doctor._id);
+    await hospital.save();
+  }
+
+  // Mark invite consumed
+  invite.status = 'accepted';
+  await invite.save();
+
+  // Notify hospital
+  if (hospital.userId) {
+    notify({
+      userId: hospital.userId,
+      title: 'Doctor Redeemed Affiliation Token',
+      body: `Dr. ${doctor.name} redeemed their invite token and joined your hospital network.`,
+      type: 'ops_message',
+      relatedId: doctor._id,
+      relatedModel: 'Doctor',
+      data: { kind: 'affiliation_redeemed', doctorId: String(doctor._id), inviteCode: invite.inviteCode },
+    });
+  }
+
+  return sendSuccess(res, {
+    message: `Invite token redeemed! You are now affiliated with ${hospital.name}.`,
+    data: {
+      hospital: {
+        _id: hospital._id,
+        name: hospital.name,
+        type: hospital.type,
+        address: hospital.address,
+      },
+      status: 'active',
+    },
+  });
+});
+
+

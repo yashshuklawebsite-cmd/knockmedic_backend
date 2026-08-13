@@ -64,10 +64,11 @@ export const getDoctorDashboard = asyncHandler(async (req, res) => {
       .select('scheduledAt status userId startTime endTime')
       .lean(),
     // Next 3 upcoming.
-    Appointment.find({ doctorId, status: { $in: ['booked', 'confirmed'] }, scheduledAt: { $gte: now } })
+    Appointment.find({ doctorId, status: { $in: ['booked', 'confirmed', 'arrived', 'in-consultation'] }, scheduledAt: { $gte: now } })
       .sort({ scheduledAt: 1 })
       .limit(3)
-      .select('scheduledAt startTime endTime consultationMode status reason patient')
+      .populate('hospitalId', 'name address.city')
+      .select('scheduledAt startTime endTime consultationMode status reason patient source hospitalId')
       .lean(),
     // Nearest pending emergency (surfaced distinctly).
     Appointment.findOne({
@@ -174,6 +175,8 @@ export const getDoctorDashboard = asyncHandler(async (req, res) => {
         startTime: a.startTime,
         consultationMode: a.consultationMode,
         status: a.status,
+        source: a.source,
+        hospitalName: a.hospitalId?.name || null,
         reason: a.reason || null,
       })),
       emergencyAlert: emergency

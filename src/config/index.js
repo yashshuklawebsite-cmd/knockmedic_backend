@@ -29,11 +29,14 @@ const parseAllowedOrigins = (envVal, isProduction) => {
 
   const defaultDevOrigins = [
     'http://localhost:3000',
+    'http://localhost:3001',
+    'http://localhost:3002',
     'http://localhost:5173',
     'http://localhost:5174',
-    'http://localhost:3001',
     'http://localhost:8080',
     'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
+    'http://127.0.0.1:3002',
     'http://127.0.0.1:5173',
   ];
 
@@ -109,6 +112,11 @@ const config = {
     weeklyCap:         Number(process.env.REFERRAL_WEEKLY_CAP) || 60,
     reciprocalWindowDays: Number(process.env.REFERRAL_RECIPROCAL_WINDOW_DAYS) || 30,
     reciprocalThreshold:  Number(process.env.REFERRAL_RECIPROCAL_THRESHOLD) || 5,
+  },
+
+  admin: {
+    email:    process.env.ADMIN_EMAIL    || 'admin@knockmedic.com',
+    password: process.env.ADMIN_PASSWORD || 'admin@knockmedic.com',
   },
 };
 

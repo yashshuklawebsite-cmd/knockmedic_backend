@@ -10,6 +10,7 @@ const ambulanceProviderSchema = new mongoose.Schema(
     vehicleNumber: { type: String, required: true, unique: true },
     type:          { type: String, enum: AMBULANCE_TYPES, default: 'Basic Life Support' },
 
+    hospitalId:    { type: mongoose.Schema.Types.ObjectId, ref: 'Hospital', default: null, index: true },
     driverName:  { type: String, required: true },
     driverPhone: { type: String, required: true },
     dispatchPhone: { type: String, default: null },

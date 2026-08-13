@@ -4,12 +4,12 @@ export const CONSULTATION_MODES = ['clinic', 'video', 'emergency'];
 // 'pending_payment' = a temporary hold while the user is paying. It is NOT a
 // confirmed booking; it converts to 'booked' only after payment succeeds, or is
 // released ('expired'/'cancelled') on cancel/failure/timeout so the slot frees.
-export const APPOINTMENT_STATUSES = ['pending_payment', 'booked', 'confirmed', 'completed', 'cancelled', 'no-show', 'expired'];
+export const APPOINTMENT_STATUSES = ['pending_payment', 'booked', 'confirmed', 'arrived', 'in-consultation', 'completed', 'cancelled', 'no-show', 'expired'];
 // Statuses that count as a confirmed, paid booking (shown in upcoming lists).
-export const ACTIVE_STATUSES = ['booked', 'confirmed'];
+export const ACTIVE_STATUSES = ['booked', 'confirmed', 'arrived', 'in-consultation'];
 // Statuses that occupy a slot (block others). A live hold occupies it too, but
 // only until holdExpiresAt passes — see the controller's slot/conflict logic.
-export const OCCUPYING_STATUSES = ['pending_payment', 'booked', 'confirmed'];
+export const OCCUPYING_STATUSES = ['pending_payment', 'booked', 'confirmed', 'arrived', 'in-consultation'];
 
 const appointmentSchema = new mongoose.Schema(
   {
@@ -17,6 +17,9 @@ const appointmentSchema = new mongoose.Schema(
     referralId:          { type: mongoose.Schema.Types.ObjectId, ref: 'Referral', default: null },
     referredByDoctorId:  { type: mongoose.Schema.Types.ObjectId, ref: 'Doctor', default: null },
     referredByDoctorName:{ type: String, default: null }, // denormalized for the "Referred by" tag
+    hospitalId:          { type: mongoose.Schema.Types.ObjectId, ref: 'Hospital', default: null, index: true },
+    createdByStaffId:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    source:              { type: String, enum: ['app', 'walk-in'], default: 'app', index: true },
     doctorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Doctor', required: true },
 
     // Snapshot of the doctor (history stays stable)

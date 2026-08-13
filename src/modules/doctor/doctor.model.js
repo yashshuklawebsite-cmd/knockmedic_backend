@@ -149,8 +149,22 @@ const DoctorSchema = new mongoose.Schema(
       default: null,
     },
 
-    // --- Clinic / Practice Details ---
+    // --- Clinic / Practice / Hospital Details ---
     clinicName: { type: String, default: null },
+    linkedHospital: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hospital',
+      default: null,
+      index: true,
+    },
+    // Multi-hospital affiliations (PRD Section 7.3 & 8)
+    hospitalAffiliations: [
+      {
+        hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: 'Hospital', required: true },
+        status:     { type: String, enum: ['pending', 'active', 'inactive'], default: 'pending' },
+        addedAt:    { type: Date, default: Date.now },
+      },
+    ],
     clinicAddress: {
       line1: { type: String },
       line2: { type: String },

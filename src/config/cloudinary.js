@@ -28,15 +28,17 @@ const fileFilter = (_req, file, cb) => {
 };
 
 const LIMITS = { fileSize: 10 * 1024 * 1024 };
+const HOSPITAL_DOC_LIMITS = { fileSize: 5 * 1024 * 1024 }; // 5MB limit for hospital docs
 
 // Buffer the file in memory; we upload it ourselves in the controller so that
 // ALL Cloudinary errors are caught by Express (no escaping unhandled rejection).
-const memoryUpload = () => multer({ storage: multer.memoryStorage(), limits: LIMITS, fileFilter });
+const memoryUpload = (limits = LIMITS) => multer({ storage: multer.memoryStorage(), limits, fileFilter });
 export const reportUpload       = memoryUpload();
 export const prescriptionUpload = memoryUpload();
 export const avatarUpload       = memoryUpload();
 export const doctorDocUpload    = memoryUpload(); // degree cert / govt ID (doctor onboarding)
 export const labDocUpload       = memoryUpload(); // lab ID / logo (lab onboarding)
+export const hospitalDocUpload  = memoryUpload(HOSPITAL_DOC_LIMITS); // 5MB hospital legal docs
 
 /**
  * Upload a buffer to Cloudinary, returning a promise that resolves with the
@@ -44,6 +46,13 @@ export const labDocUpload       = memoryUpload(); // lab ID / logo (lab onboardi
  */
 export const uploadBufferToCloudinary = (buffer, { folder, filename, mimetype }) =>
   new Promise((resolve, reject) => {
+    if (!isCloudinaryConfigured()) {
+      // Local dev fallback when Cloudinary env variables are not provided
+      const base64 = buffer.toString('base64');
+      const dataUrl = `data:${mimetype};base64,${base64}`;
+      return resolve({ secure_url: dataUrl, public_id: `local_${Date.now()}` });
+    }
+
     const public_id = `${Date.now()}_${(filename || 'file')
       .replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40)}`;
     const stream = cloudinary.uploader.upload_stream(
@@ -68,3 +77,4 @@ export const ensureUploadsConfigured = (_req, _res, next) => {
 };
 
 export { cloudinary };
+

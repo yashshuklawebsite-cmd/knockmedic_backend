@@ -2,6 +2,7 @@ import express from 'express';
 import {
   firebaseAuth, getMe, refresh, logout, logoutAll,
   signupDoctor, signupLab, getVerificationStatus, verifyProvider,
+  staffLogin,
 } from './auth.controller.js';
 import { verifyJWT, requireRole } from '../../middleware/auth.middleware.js';
 import { authRateLimiter } from '../../middleware/rateLimiter.middleware.js';
@@ -14,8 +15,9 @@ import {
 const router = express.Router();
 
 // Public routes — rate-limited tightly against brute force
-router.post('/firebase', authRateLimiter, validate(firebaseAuthSchema), firebaseAuth);
-router.post('/refresh',  authRateLimiter, validate(refreshSchema),      refresh);
+router.post('/firebase',    authRateLimiter, validate(firebaseAuthSchema), firebaseAuth);
+router.post('/refresh',     authRateLimiter, validate(refreshSchema),      refresh);
+router.post('/staff/login', authRateLimiter, staffLogin);
 
 // Protected routes
 router.get( '/me',         verifyJWT, getMe);

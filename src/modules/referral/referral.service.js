@@ -1,6 +1,7 @@
 import Referral from './referral.model.js';
 import WalletLedger from '../doctor/walletLedger.model.js';
 import Doctor from '../doctor/doctor.model.js';
+import Hospital from '../hospital/hospital.model.js';
 import { ApiError } from '../../utils/apiError.js';
 import { notify } from '../notification/notification.service.js';
 import config from '../../config/index.js';
@@ -20,16 +21,14 @@ export const expireStale = async (filter = {}) => {
   );
 };
 
-// ── Create a referral (doctor -> doctor) with fraud guards ────────────────────
+// ── Create a referral (doctor -> doctor / hospital) with fraud guards ─────────
 export const createReferral = async (fromDoctor, body) => {
   const { targetType = 'doctor', targetId, targetName, userId, appointmentId, patient, note, attachments } = body;
   const expiresAt = new Date(Date.now() + R.expiryDays * 24 * 60 * 60 * 1000);
 
-  // Hospital referrals are lightweight records this phase: no credit path,
-  // no fraud caps, no target-account verification. Preserved so the existing
-  // Refer modal keeps working end-to-end.
+  // Hospital referrals
   if (targetType !== 'doctor') {
-    return Referral.create({
+    const referral = await Referral.create({
       userId,
       appointmentId: appointmentId || null,
       fromDoctorId: fromDoctor._id,
@@ -43,6 +42,23 @@ export const createReferral = async (fromDoctor, body) => {
       status: 'pending',
       expiresAt,
     });
+
+    if (targetType === 'hospital' && targetId) {
+      const hospital = await Hospital.findById(targetId).select('userId name').lean();
+      if (hospital?.userId) {
+        notify({
+          userId: hospital.userId,
+          title: 'New incoming referral',
+          body: `Dr. ${fromDoctor.name} referred ${patient?.name || 'a patient'} to ${hospital.name || 'your facility'}.`,
+          type: 'new_referral',
+          relatedId: referral._id,
+          relatedModel: 'Referral',
+          data: { kind: 'new_referral', referralId: String(referral._id), hospitalId: String(targetId) },
+        });
+      }
+    }
+
+    return referral;
   }
 
   if (String(targetId) === String(fromDoctor._id)) {
@@ -99,6 +115,33 @@ export const createReferral = async (fromDoctor, body) => {
       data: { kind: 'referral_received', referralId: String(referral._id) },
     });
   }
+
+  // Also notify affiliated hospital(s)
+  const affiliatedHospitalIds = (target.hospitalAffiliations || [])
+    .filter((a) => a.status !== 'inactive')
+    .map((a) => a.hospitalId);
+
+  const hospitals = await Hospital.find({
+    $or: [
+      { _id: { $in: affiliatedHospitalIds } },
+      { linkedDoctors: target._id },
+    ],
+  }).select('userId name').lean();
+
+  for (const h of hospitals) {
+    if (h.userId) {
+      notify({
+        userId: h.userId,
+        title: 'New patient referral for affiliated doctor',
+        body: `Dr. ${fromDoctor.name} referred ${patient?.name || 'a patient'} to Dr. ${target.name}.`,
+        type: 'new_referral',
+        relatedId: referral._id,
+        relatedModel: 'Referral',
+        data: { kind: 'new_referral', referralId: String(referral._id), doctorId: String(target._id) },
+      });
+    }
+  }
+
   return referral;
 };
 
