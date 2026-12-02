@@ -49,7 +49,7 @@ const userSchema = new mongoose.Schema(
 
     authProvider: {
       type:     String,
-      enum:     ['google', 'apple', 'phone', 'email', 'staff', 'local'],
+      enum:     ['google', 'apple', 'phone', 'email', 'staff', 'local', 'sales'],
       required: true,
       default:  'phone',
     },
@@ -73,7 +73,7 @@ const userSchema = new mongoose.Schema(
     // POST /auth/signup/doctor | /auth/signup/lab. Admins are set manually in DB.
     role: {
       type:    String,
-      enum:    ['patient', 'doctor', 'lab', 'ambulance_driver', 'hospital', 'admin', 'ops', 'front_desk'],
+      enum:    ['patient', 'doctor', 'lab', 'ambulance_driver', 'hospital', 'admin', 'ops', 'front_desk', 'sales_partner', 'sales_coordinator', 'sales_manager', 'sales_finance', 'sales_super_admin'],
       default: 'patient',
       index:   true,
     },

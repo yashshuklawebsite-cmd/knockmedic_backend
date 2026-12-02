@@ -8,7 +8,7 @@ import logger from '../../utils/logger.js';
 const SIMPLE_FIELDS = [
   'name', 'type', 'description', 'ownerName',
   'phone', 'email', 'website', 'logo',
-  'homeCollectionAvailable', 'homeCollectionCharge',
+  'homeCollectionAvailable', 'homeCollectionCharge', 'acceptsCashOnService',
 ];
 
 // PATCH /api/v1/labs/me — update the caller's own lab profile.

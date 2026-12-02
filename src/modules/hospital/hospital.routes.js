@@ -13,6 +13,7 @@ import {
   listHospitalDoctors,
   inviteHospitalDoctor,
   toggleHospitalDoctorStatus,
+  toggleHospitalDoctorCashOnClinic,
   removeHospitalDoctorAffiliation,
   listHospitalAppointments,
   updateHospitalAppointmentStatus,
@@ -89,10 +90,11 @@ router.patch('/staff/:id/status',         requireRole('hospital'), toggleStaffSt
 router.patch('/staff/:id/reset-password', requireRole('hospital'), resetStaffPassword);
 
 // Doctor Management Module (PRD Section 7.3)
-router.get('/doctors',                    requireRole('hospital', 'front_desk'), listHospitalDoctors);
-router.post('/doctors/invite',            requireRole('hospital'), inviteHospitalDoctor);
-router.patch('/doctors/:doctorId/status', requireRole('hospital'), toggleHospitalDoctorStatus);
-router.delete('/doctors/:doctorId',       requireRole('hospital'), removeHospitalDoctorAffiliation);
+router.get('/doctors',                              requireRole('hospital', 'front_desk'), listHospitalDoctors);
+router.post('/doctors/invite',                      requireRole('hospital'), inviteHospitalDoctor);
+router.patch('/doctors/:doctorId/status',           requireRole('hospital'), toggleHospitalDoctorStatus);
+router.patch('/doctors/:doctorId/cash-on-clinic',   requireRole('hospital'), toggleHospitalDoctorCashOnClinic);
+router.delete('/doctors/:doctorId',                 requireRole('hospital'), removeHospitalDoctorAffiliation);
 
 // Appointments Management Module (PRD Section 7.4) - Hospital + Front Desk
 router.get('/appointments',                           requireRole('hospital', 'front_desk'), listHospitalAppointments);

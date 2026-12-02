@@ -37,4 +37,5 @@ export const updateDoctorProfileSchema = Joi.object({
     video: Joi.number().min(0).max(100000),
     emergency: Joi.number().min(0).max(100000),
   }),
+  acceptsCashOnClinic: Joi.boolean(),
 }).min(1);

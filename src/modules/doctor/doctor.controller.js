@@ -9,7 +9,7 @@ const PUBLIC_FILTER = { isVerified: true, isActive: true };
 const LIST_FIELDS = [
   'name', 'specialization', 'qualifications', 'experience', 'languages',
   'profilePhoto', 'about', 'clinicName', 'clinicAddress', 'fees',
-  'consultationModes', 'averageRating', 'totalReviews', 'totalAppointments',
+  'consultationModes', 'acceptsCashOnClinic', 'averageRating', 'totalReviews', 'totalAppointments',
   'isOnline', 'acceptingAppointments', 'location',
 ].join(' ');
 

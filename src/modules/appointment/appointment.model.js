@@ -45,7 +45,8 @@ const appointmentSchema = new mongoose.Schema(
     },
 
     fee:           { type: Number, default: 0 },
-    paymentStatus: { type: String, enum: ['pending', 'paid', 'refunded'], default: 'pending' },
+    paymentMethod: { type: String, enum: ['online', 'cash_on_clinic'], default: 'online' },
+    paymentStatus: { type: String, enum: ['pending', 'pending_cash', 'paid', 'refunded'], default: 'pending' },
 
     status: { type: String, enum: APPOINTMENT_STATUSES, default: 'booked' },
 

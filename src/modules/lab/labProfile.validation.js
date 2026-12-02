@@ -25,6 +25,7 @@ export const updateLabProfileSchema = Joi.object({
   }),
   homeCollectionAvailable: Joi.boolean(),
   homeCollectionCharge: Joi.number().min(0).max(100000),
+  acceptsCashOnService: Joi.boolean(),
   timings: Joi.object({
     is24x7: Joi.boolean(),
     open: Joi.string().pattern(/^\d{2}:\d{2}$/),

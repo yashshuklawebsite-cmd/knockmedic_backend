@@ -47,6 +47,26 @@ export const sendSuccess = (res, { statusCode = 200, message = 'Success', data =
 };
 
 /**
+ * Standard API response object helper
+ */
+export class ApiResponse {
+  constructor(statusCode = 200, data = {}, message = 'Success') {
+    this.statusCode = statusCode;
+    this.data = data;
+    this.message = message;
+    this.success = statusCode < 400;
+  }
+
+  send(res) {
+    return res.status(this.statusCode).json({
+      success: this.success,
+      message: this.message,
+      data: this.data,
+    });
+  }
+}
+
+/**
  * Error response helper
  */
 export const sendError = (res, { statusCode = 500, message = 'Error', errors = [] } = {}) => {

@@ -109,6 +109,7 @@ const labSchema = new mongoose.Schema(
 
     homeCollectionAvailable: { type: Boolean, default: false },
     homeCollectionCharge:    { type: Number, default: 0 },
+    acceptsCashOnService:    { type: Boolean, default: false },
 
     timings: {
       is24x7: { type: Boolean, default: false },

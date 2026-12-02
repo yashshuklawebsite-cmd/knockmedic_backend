@@ -5,7 +5,7 @@ import compression from 'compression';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
-import config from './config/index.js';
+import config, { isDevOrigin } from './config/index.js';
 import { globalRateLimiter } from './middleware/rateLimiter.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { requestLogger } from './middleware/requestLogger.middleware.js';
@@ -28,6 +28,12 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow non-browser requests with no origin header (e.g. mobile apps, curl, Postman)
     if (!origin) return callback(null, true);
+
+    // In non-production, allow any localhost/127.0.0.1 development port
+    if (config.env !== 'production' && isDevOrigin(origin)) {
+      return callback(null, true);
+    }
+
     if (config.allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
@@ -42,7 +48,12 @@ app.use(cors({
 }));
 
 // ─── Body & Cookie Parsing ───────────────────────────────────────────────────
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({
+  limit: '1mb',
+  verify: (req, _res, buf) => {
+    if (buf?.length) req.rawBody = buf.toString('utf8');
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 

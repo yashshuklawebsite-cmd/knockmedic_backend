@@ -9,7 +9,6 @@ export const createOrderSchema = Joi.object({
 });
 
 export const verifyPaymentSchema = Joi.object({
-  razorpay_order_id:   Joi.string().required(),
-  razorpay_payment_id: Joi.string().required(),
-  razorpay_signature:  Joi.string().required(),
+  cashfree_order_id:   Joi.string().required(),
+  cashfree_payment_id: Joi.string().optional().allow('', null),
 });

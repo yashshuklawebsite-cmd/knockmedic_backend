@@ -9,6 +9,7 @@ import logger from '../../utils/logger.js';
 const SIMPLE_FIELDS = [
   'name', 'gender', 'dateOfBirth', 'specialization', 'experience',
   'about', 'clinicName', 'issuingCouncil', 'phone', 'profilePhoto',
+  'acceptsCashOnClinic',
 ];
 
 // Coerce a possibly-legacy qualification entry (string OR object) to structured.

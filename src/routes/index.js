@@ -21,6 +21,7 @@ import payoutRoutes from '../modules/payout/payout.routes.js';
 import supportRoutes from '../modules/support/support.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
 import opsRoutes from '../modules/ops/ops.routes.js';
+import enquiryRoutes from '../modules/enquiry/enquiry.routes.js';
 
 const router = express.Router();
 
@@ -47,5 +48,9 @@ router.use('/payouts',       payoutRoutes);
 router.use('/support',       supportRoutes);
 router.use('/admin',         adminRoutes);
 router.use('/ops',           opsRoutes);
+router.use('/enquiries',     enquiryRoutes);
+
+import salesRoutes from '../modules/sales/sales.routes.js';
+router.use('/sales', salesRoutes);
 
 export default router;

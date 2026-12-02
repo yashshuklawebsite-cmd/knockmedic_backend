@@ -53,6 +53,7 @@ export const createBookingSchema = Joi.object({
   labId:         objectId.required(),
   testIds:       Joi.array().items(objectId).min(1).max(20).required(),
   bookingType:   Joi.string().valid(...BOOKING_TYPES).required(),
+  paymentMethod: Joi.string().valid('online', 'cash_on_service').default('online'),
   scheduledDate: Joi.date().iso().required(),
   scheduledSlot: Joi.string().trim().max(40),
 

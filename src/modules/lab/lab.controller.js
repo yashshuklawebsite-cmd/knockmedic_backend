@@ -12,7 +12,7 @@ const PUBLIC_FILTER = { isVerified: true, isActive: true };
 // stripped from the response (see listLabs) to keep the payload lean.
 const LIST_FIELDS = [
   'name', 'type', 'accreditations', 'logo', 'phone', 'address', 'location',
-  'homeCollectionAvailable', 'homeCollectionCharge', 'timings',
+  'homeCollectionAvailable', 'homeCollectionCharge', 'acceptsCashOnService', 'timings',
   'averageRating', 'totalReviews', 'availability',
 ].join(' ');
 

@@ -12,6 +12,7 @@
     "seed:hospitals": "node src/modules/hospital/hospital.seed.js",
     "seed:labs": "node src/modules/lab/lab.seed.js",
     "seed:ambulance": "node src/modules/ambulance/ambulance.seed.js",
+    "seed:sales": "node src/modules/sales/sales.seed.js",
     "check:cloudinary": "node src/scripts/cloudinaryCheck.js"
   },
   "keywords": [],
@@ -42,6 +43,7 @@
     "multer-storage-cloudinary": "^4.0.0",
     "pdfkit": "^0.15.2",
     "rate-limit-redis": "^5.0.0",
+    "resend": "^6.41.0",
     "socket.io": "^4.8.3",
     "winston": "^3.19.0"
   },

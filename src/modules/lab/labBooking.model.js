@@ -4,7 +4,7 @@ export const BOOKING_TYPES   = ['lab-visit', 'home-collection'];
 export const BOOKING_STATUSES = [
   'pending', 'confirmed', 'sample-collected', 'processing', 'report-ready', 'completed', 'cancelled',
 ];
-export const PAYMENT_STATUSES = ['pending', 'paid', 'refunded', 'failed'];
+export const PAYMENT_STATUSES = ['pending', 'pending_cash', 'paid', 'refunded', 'failed'];
 
 // Snapshot of a booked test so history stays accurate even if the lab edits its catalog.
 const bookedTestSchema = new mongoose.Schema(
@@ -51,6 +51,7 @@ const labBookingSchema = new mongoose.Schema(
     homeCollectionCharge: { type: Number, default: 0 },
     totalAmount:          { type: Number, required: true, min: 0 },
 
+    paymentMethod: { type: String, enum: ['online', 'cash_on_service'], default: 'online' },
     status:        { type: String, enum: BOOKING_STATUSES, default: 'pending' },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
 

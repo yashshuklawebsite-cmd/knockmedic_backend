@@ -45,12 +45,18 @@ const parseAllowedOrigins = (envVal, isProduction) => {
     'http://localhost:3000',
     'http://localhost:3001',
     'http://localhost:3002',
+    'http://localhost:3003',
+    'http://localhost:3004',
+    'http://localhost:3005',
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:8080',
     'http://127.0.0.1:3000',
     'http://127.0.0.1:3001',
     'http://127.0.0.1:3002',
+    'http://127.0.0.1:3003',
+    'http://127.0.0.1:3004',
+    'http://127.0.0.1:3005',
     'http://127.0.0.1:5173',
   ];
 
@@ -108,9 +114,13 @@ const config = {
     apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
 
-  razorpay: {
-    keyId:     process.env.RAZORPAY_KEY_ID,
-    keySecret: process.env.RAZORPAY_KEY_SECRET,
+  cashfree: {
+    appId:     process.env.CASHFREE_APP_ID,
+    secretKey: process.env.CASHFREE_SECRET_KEY,
+  },
+
+  resend: {
+    apiKey: process.env.RESEND_API_KEY,
   },
 
   gemini: {
@@ -140,4 +150,5 @@ if (!config.jwt.accessSecret) {
 
 config.mongoUri = config.mongo.uri;
 
+export { isDevOrigin };
 export default config;

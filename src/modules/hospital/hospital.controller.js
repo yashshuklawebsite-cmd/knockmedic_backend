@@ -673,7 +673,7 @@ export const listHospitalDoctors = asyncHandler(async (req, res) => {
       { 'hospitalAffiliations.hospitalId': hospital._id },
     ],
   })
-    .select('name specialization experience phone email profilePhoto medicalRegistrationNumber isActive hospitalAffiliations')
+    .select('name specialization experience phone email profilePhoto medicalRegistrationNumber isActive acceptsCashOnClinic hospitalAffiliations')
     .lean();
 
   // Fetch pending invites for un-registered doctors
@@ -708,6 +708,7 @@ export const listHospitalDoctors = asyncHandler(async (req, res) => {
       profilePhoto: doc.profilePhoto,
       medicalRegistrationNumber: doc.medicalRegistrationNumber,
       isActive: doc.isActive,
+      acceptsCashOnClinic: Boolean(doc.acceptsCashOnClinic),
       affiliationStatus: status,
       isPendingInvite: status === 'pending',
       inviteCode: matchingInvite?.inviteCode || null,
@@ -890,6 +891,30 @@ export const toggleHospitalDoctorStatus = asyncHandler(async (req, res) => {
   return sendSuccess(res, {
     message: `Doctor status updated to '${status}'`,
     data: { doctorId, status },
+  });
+});
+
+// ─── PATCH /api/v1/hospitals/doctors/:doctorId/cash-on-clinic ─────────────────
+export const toggleHospitalDoctorCashOnClinic = asyncHandler(async (req, res) => {
+  const { doctorId } = req.params;
+  const { acceptsCashOnClinic } = req.body;
+  const hospital = await resolveHospitalContext(req.user);
+
+  const doctor = await Doctor.findOne({
+    _id: doctorId,
+    $or: [
+      { _id: { $in: hospital.linkedDoctors || [] } },
+      { 'hospitalAffiliations.hospitalId': hospital._id },
+    ],
+  });
+  if (!doctor) throw ApiError.notFound('Doctor not found in this hospital roster');
+
+  doctor.acceptsCashOnClinic = Boolean(acceptsCashOnClinic);
+  await doctor.save();
+
+  return sendSuccess(res, {
+    message: `Cash on Clinic payments ${doctor.acceptsCashOnClinic ? 'enabled' : 'disabled'} for Dr. ${doctor.name}`,
+    data: { doctorId, acceptsCashOnClinic: doctor.acceptsCashOnClinic },
   });
 });
 

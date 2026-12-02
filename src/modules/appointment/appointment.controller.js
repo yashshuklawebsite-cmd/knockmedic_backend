@@ -102,14 +102,10 @@ export const getDoctorSlots = asyncHandler(async (req, res) => {
 
 // ─── POST /api/v1/appointments ────────────────────────────────────────────────
 export const bookAppointment = asyncHandler(async (req, res) => {
-  const { doctorId, date, startTime, consultationMode, reason, patient } = req.body;
+  const { doctorId, date, startTime, consultationMode, paymentMethod = 'online', reason, patient } = req.body;
 
   const doctor = await getBookableDoctor(doctorId);
-  // Use the requested consultationMode (from req.body above). The `appointment`
-  // doc doesn't exist yet at this point — referencing it here caused a Temporal
-  // Dead Zone crash ("Cannot access 'appointment' before initialization"), since
-  // `let appointment` is only declared further down. This is the same value the
-  // appointment is created with, so behaviour is unchanged (video vs clinic hours).
+  // Use the requested consultationMode (from req.body above).
   const { onLeave, slots } = resolveSlots(doctor, date, consultationMode);
   if (onLeave) throw ApiError.badRequest('Doctor is on leave on this date');
 
@@ -121,12 +117,21 @@ export const bookAppointment = asyncHandler(async (req, res) => {
     throw ApiError.badRequest(`Doctor does not offer ${consultationMode} consultations`);
   }
 
+  // Server-side validation for Cash on Clinic
+  if (paymentMethod === 'cash_on_clinic') {
+    if (consultationMode !== 'clinic') {
+      throw ApiError.badRequest('Cash on Clinic payment is only available for in-person Clinic Visits');
+    }
+    if (!doctor.acceptsCashOnClinic) {
+      throw ApiError.badRequest('This doctor has not enabled Cash on Clinic payments');
+    }
+  }
+
   // Release any expired hold on this exact slot before we check/insert, so an
   // abandoned payment by someone else doesn't keep the slot locked.
   await releaseExpiredHolds(doctor._id, date, startTime);
 
-  // First-line conflict check (DB unique index is the final guard). A live
-  // (unexpired) payment hold counts as taken.
+  // First-line conflict check (DB unique index is the final guard).
   const clash = await Appointment.findOne({
     doctorId, dateKey: date, startTime, ...occupiesSlotFilter(),
   });
@@ -144,6 +149,8 @@ export const bookAppointment = asyncHandler(async (req, res) => {
     }
   }
 
+  const isCashOnClinic = paymentMethod === 'cash_on_clinic';
+
   let appointment;
   try {
     appointment = await Appointment.create({
@@ -160,22 +167,43 @@ export const bookAppointment = asyncHandler(async (req, res) => {
       endTime:     slot.endTime,
       scheduledAt: scheduledAtFrom(date, startTime),
       consultationMode,
+      paymentMethod,
       reason,
       patient,
       fee,
-      // Hold the slot pending payment. It only becomes a real booking once the
-      // payment is verified; otherwise it expires and frees up automatically.
-      status: 'pending_payment',
-      paymentStatus: 'pending',
+      // Cash on Clinic is immediately booked (payment collected in person at clinic)
+      status: isCashOnClinic ? 'booked' : 'pending_payment',
+      paymentStatus: isCashOnClinic ? 'pending_cash' : 'pending',
       holdsSlot: true,
-      holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60 * 1000),
+      holdExpiresAt: isCashOnClinic ? null : new Date(Date.now() + HOLD_MINUTES * 60 * 1000),
     });
   } catch (err) {
     if (err.code === 11000) throw ApiError.conflict('This slot has just been booked. Please pick another.');
     throw err;
   }
 
-  // No confirmation notification yet — the booking isn't confirmed until paid.
+  if (isCashOnClinic) {
+    // Dispatch real-time booking confirmation notifications for Cash on Clinic
+    notifyAppointmentChanged(appointment, 'booked', {
+      title: 'New Clinic Appointment (Cash on Clinic)',
+      body: `${patient?.name || 'A patient'} booked a clinic visit for ${date} at ${startTime}. Payment of ₹${fee} to be collected at clinic.`,
+    });
+
+    notify({
+      userId: req.user._id,
+      title: 'Appointment Booked (Cash on Clinic)',
+      body: `Your appointment with Dr. ${doctor.name} on ${date} at ${startTime} is confirmed. Please pay ₹${fee} in cash during your clinic visit.`,
+      data: { type: 'appointment_booked', appointmentId: String(appointment._id) },
+    });
+
+    return sendSuccess(res, {
+      statusCode: 201,
+      message: 'Appointment confirmed — please pay at clinic during visit',
+      data: { appointment, paymentMethod: 'cash_on_clinic' },
+    });
+  }
+
+  // Online flow: slot is held pending payment gateway confirmation
   return sendSuccess(res, {
     statusCode: 201,
     message: 'Slot reserved — complete payment to confirm',

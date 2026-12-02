@@ -21,6 +21,7 @@ export const createAppointmentSchema = Joi.object({
   date:             dateKey.required(),
   startTime:        timeOfDay.required(),
   consultationMode: Joi.string().valid(...CONSULTATION_MODES).default('clinic'),
+  paymentMethod:    Joi.string().valid('online', 'cash_on_clinic').default('online'),
   reason:           Joi.string().trim().max(500).allow(''),
   patient:          patientSchema,
   triageSessionId:  objectId, // optional: attach AI triage summary for the doctor

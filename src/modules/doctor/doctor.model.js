@@ -191,6 +191,9 @@ const DoctorSchema = new mongoose.Schema(
       emergency: { type: Boolean, default: false },
     },
 
+    // Optional Pay-at-Clinic in person (COD-style) for Clinic Visit only
+    acceptsCashOnClinic: { type: Boolean, default: false },
+
     // --- Availability ---
     weeklySchedule: {
       type: [ScheduleSchema],

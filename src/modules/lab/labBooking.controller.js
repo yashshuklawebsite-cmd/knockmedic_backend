@@ -16,7 +16,7 @@ const effectivePrice = (t) =>
 
 // ─── POST /api/v1/labs/bookings ───────────────────────────────────────────────
 export const createBooking = asyncHandler(async (req, res) => {
-  const { labId, testIds, bookingType, scheduledDate, scheduledSlot, collectionAddress, patient } = req.body;
+  const { labId, testIds, bookingType, paymentMethod = 'online', scheduledDate, scheduledSlot, collectionAddress, patient } = req.body;
   // (availabilityForDate + slotBookingCounts imported below)
 
   // 1. Lab must exist and be available
@@ -34,7 +34,14 @@ export const createBooking = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('This lab does not offer home sample collection');
   }
 
-  // 3b. Validate the requested slot against the lab's availability (operating
+  // 3b. Server-side validation for Cash on Service
+  if (paymentMethod === 'cash_on_service') {
+    if (!lab.acceptsCashOnService) {
+      throw ApiError.badRequest('This lab does not accept Cash on Sample Collection payments');
+    }
+  }
+
+  // 3c. Validate the requested slot against the lab's availability (operating
   //     hours, blocked dates, advance window, and per-slot capacity) — server
   //     side, so a tampered/racing client can't book an invalid or full slot.
   const dateKey = String(scheduledDate).slice(0, 10);
@@ -75,6 +82,8 @@ export const createBooking = asyncHandler(async (req, res) => {
     : 0;
   const totalAmount = testsAmount + homeCollectionCharge;
 
+  const isCashOnService = paymentMethod === 'cash_on_service';
+
   // 6. Persist
   const booking = await LabBooking.create({
     userId:  req.user._id,
@@ -82,6 +91,7 @@ export const createBooking = asyncHandler(async (req, res) => {
     labName: lab.name,
     tests:   testSnapshots,
     bookingType,
+    paymentMethod,
     scheduledDate,
     scheduledSlot,
     collectionAddress: bookingType === 'home-collection' ? collectionAddress : undefined,
@@ -89,24 +99,30 @@ export const createBooking = asyncHandler(async (req, res) => {
     testsAmount,
     homeCollectionCharge,
     totalAmount,
-    status: 'pending',
-    paymentStatus: 'pending',
+    status: isCashOnService ? 'confirmed' : 'pending',
+    paymentStatus: isCashOnService ? 'pending_cash' : 'pending',
   });
 
   notify({
     userId: req.user._id,
-    title: 'Lab test booked',
-    body: `Your booking at ${lab.name} for ${testSnapshots.length} test(s) is confirmed. Total ₹${totalAmount}.`,
+    title: isCashOnService ? 'Lab test booked (Cash on Collection)' : 'Lab test booked',
+    body: isCashOnService
+      ? `Your booking at ${lab.name} for ${testSnapshots.length} test(s) is confirmed. Please pay ₹${totalAmount} in cash at sample collection.`
+      : `Your booking at ${lab.name} for ${testSnapshots.length} test(s) is confirmed. Total ₹${totalAmount}.`,
     type: 'lab',
     data: { screen: 'LabTestScreen', bookingId: String(booking._id) },
     relatedId: booking._id,
     relatedModel: 'LabBooking',
   });
 
+  notifyBookingChanged(booking, isCashOnService ? 'confirmed' : 'created');
+
   return sendSuccess(res, {
     statusCode: 201,
-    message: 'Lab test booked successfully',
-    data: { booking },
+    message: isCashOnService
+      ? 'Lab test booked — pay in cash at sample collection'
+      : 'Lab test booked successfully',
+    data: { booking, paymentMethod },
   });
 });
 

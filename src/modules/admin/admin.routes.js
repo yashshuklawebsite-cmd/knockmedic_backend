@@ -53,6 +53,10 @@ import {
   getAdminRevenueAnalytics,
   exportAdminCSV,
 } from './adminAnalytics.controller.js';
+import {
+  getAdminEventPayments,
+  syncAdminCashfreePayments,
+} from './adminEvents.controller.js';
 import { verifyJWT, requireRole } from '../../middleware/auth.middleware.js';
 import {
   adminLoginRateLimiter,
@@ -122,5 +126,9 @@ router.get('/analytics/user-growth', getAdminUserGrowth);
 router.get('/analytics/appointment-funnel', getAdminAppointmentFunnel);
 router.get('/analytics/revenue', getAdminRevenueAnalytics);
 router.get('/analytics/export', exportAdminCSV);
+
+// Events & Cashfree Payments Ledger
+router.get('/events/payments', getAdminEventPayments);
+router.post('/events/payments/sync', syncAdminCashfreePayments);
 
 export default router;

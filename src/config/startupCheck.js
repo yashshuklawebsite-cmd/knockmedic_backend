@@ -14,11 +14,11 @@ const secretStatus = (raw) => {
  * Boot-time sanity check for third-party credentials. Logs presence/health
  * WITHOUT ever printing secret values, so a misconfiguration (missing/empty/
  * whitespace-wrapped keys, or a `.env` that never loaded) is caught at startup
- * instead of only when a user hits the feature (e.g. a Razorpay 401 on payment).
+ * instead of only when a user hits the feature (e.g. a Cashfree 401 on payment).
  */
 export const checkIntegrations = () => {
-  const keyIdRaw = process.env.RAZORPAY_KEY_ID;
-  const keySecretRaw = process.env.RAZORPAY_KEY_SECRET;
+  const appIdRaw = process.env.CASHFREE_APP_ID;
+  const secretKeyRaw = process.env.CASHFREE_SECRET_KEY;
 
   // If practically nothing is set, the .env probably didn't load (wrong cwd /
   // missing dotenv.config()). Surface that explicitly — it explains many auths.
@@ -30,29 +30,19 @@ export const checkIntegrations = () => {
       'or set env vars in your deployment.');
   }
 
-  // ── Razorpay ──────────────────────────────────────────────────────────────
-  const id = secretStatus(keyIdRaw);
-  const secret = secretStatus(keySecretRaw);
+  // ── Cashfree ──────────────────────────────────────────────────────────────
+  const id = secretStatus(appIdRaw);
+  const secret = secretStatus(secretKeyRaw);
 
   if (!id.ok || !secret.ok) {
-    logger.warn(`[startup] Razorpay NOT fully configured — payments will fail. ` +
-      `RAZORPAY_KEY_ID: ${id.note}; RAZORPAY_KEY_SECRET: ${secret.note}. ` +
-      `Set both in backend/.env (test keys start with "rzp_test_").`);
+    logger.warn(`[startup] Cashfree NOT fully configured — payments will fail. ` +
+      `CASHFREE_APP_ID: ${id.note}; CASHFREE_SECRET_KEY: ${secret.note}. ` +
+      `Set both in backend/.env.`);
   } else {
-    // Key ID is public (it's sent to the client for checkout), so its prefix is
-    // safe to log; it helps confirm test-vs-live and that no value got mangled.
-    const trimmedId = keyIdRaw.trim();
-    const prefix = trimmedId.slice(0, 9); // "rzp_test_" | "rzp_live_"
-    const looksValid = /^rzp_(test|live)_/.test(trimmedId);
-    const mode = trimmedId.startsWith('rzp_live_') ? 'LIVE' : trimmedId.startsWith('rzp_test_') ? 'TEST' : 'UNKNOWN';
-    if (id.warn) logger.warn(`[startup] RAZORPAY_KEY_ID ${id.note}`);
-    if (secret.warn) logger.warn(`[startup] RAZORPAY_KEY_SECRET ${secret.note}`);
-    if (!looksValid) {
-      logger.warn(`[startup] RAZORPAY_KEY_ID does not start with "rzp_test_"/"rzp_live_" (prefix "${prefix}") — check the value.`);
-    } else {
-      logger.info(`[startup] Razorpay configured — mode ${mode}, key id prefix "${prefix}…", ${secret.note}. ` +
-        `(A 401 "Authentication failed" now means the id/secret pair is wrong or revoked — re-copy both from the Razorpay dashboard.)`);
-    }
+    const mode = process.env.NODE_ENV === 'production' ? 'LIVE' : 'SANDBOX';
+    if (id.warn) logger.warn(`[startup] CASHFREE_APP_ID ${id.note}`);
+    if (secret.warn) logger.warn(`[startup] CASHFREE_SECRET_KEY ${secret.note}`);
+    logger.info(`[startup] Cashfree configured — mode ${mode}, appId ${id.note}, secret ${secret.note}.`);
   }
 };
 
